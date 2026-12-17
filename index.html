@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Arrow Atlas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:linear-gradient(180deg,#123c3a 0%,#0d2b2e 55%,#092023 100%);
+    color:#fdf6e3;overflow:hidden;user-select:none;-webkit-user-select:none;
+    display:flex;align-items:center;justify-content:center}
+  #app{width:min(100vw,480px);height:min(100dvh,860px);display:flex;flex-direction:column;padding:14px 16px 18px;position:relative}
+  header{display:flex;align-items:center;justify-content:space-between}
+  .logo{font-size:30px;font-weight:900;letter-spacing:.5px;line-height:1}
+  .logo span{color:#ffc53d}
+  .logo small{display:block;font-size:11px;font-weight:700;letter-spacing:3px;color:#9fd8cb;margin-top:3px}
+  .iconbtn{width:44px;height:44px;border-radius:14px;border:2px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.08);color:#fdf6e3;font-size:20px;cursor:pointer}
+  #hud{display:flex;gap:10px;margin:14px 0 10px}
+  .pill{flex:1;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 6px;text-align:center}
+  .pill b{display:block;font-size:20px;line-height:1.1}
+  .pill i{font-style:normal;font-size:10px;letter-spacing:2px;color:#9fd8cb;font-weight:700}
+  #tip{text-align:center;font-size:15px;font-weight:700;color:#ffe9b0;min-height:22px;margin:2px 0 8px}
+  #boardwrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+  #board{position:relative;background:linear-gradient(180deg,#fdf3d8,#f7e7bd);border-radius:24px;
+    border:5px solid #0a5c56;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 3px #fff8e6;touch-action:manipulation}
+  .cell{position:absolute;border-radius:18%;background:rgba(10,92,86,.07);box-shadow:inset 0 0 0 2px rgba(10,92,86,.08)}
+  .wall{position:absolute;border-radius:22%;background:linear-gradient(180deg,#5b6b73,#3d4a51);
+    box-shadow:inset 0 3px 0 rgba(255,255,255,.35),0 4px 8px rgba(0,0,0,.25);
+    display:flex;align-items:center;justify-content:center;color:#dfe9ec;font-weight:900}
+  .tile{position:absolute;border:none;cursor:pointer;border-radius:24%;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 5px 0 rgba(0,0,0,.28),0 9px 14px rgba(0,0,0,.22),inset 0 3px 0 rgba(255,255,255,.45);
+    transition:transform .12s ease,filter .12s ease;will-change:transform,left,top;z-index:2}
+  .tile svg{width:78%;height:78%;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3))}
+  .tile.shake{animation:shake .32s ease}
+  .tile.hint{animation:hintpulse .7s ease infinite;z-index:3}
+  .tile.fly{transition:left .42s cubic-bezier(.5,-0.1,.7,.4),top .42s cubic-bezier(.5,-0.1,.7,.4),opacity .42s ease;z-index:5}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7%)}55%{transform:translateX(6%)}80%{transform:translateX(-3%)}}
+  @keyframes hintpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+  #controls{display:flex;gap:10px;margin-top:12px}
+  .btn{flex:1;padding:14px 4px;border-radius:18px;border:none;cursor:pointer;font-family:inherit;
+    font-size:16px;font-weight:900;color:#173b38;background:#ffc53d;box-shadow:0 5px 0 #c98f12,0 10px 18px rgba(0,0,0,.3)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c98f12}
+  .btn.ghost{background:rgba(255,255,255,.12);color:#fdf6e3;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(6,26,28,.72);z-index:20}
+  #overlay.show{display:flex}
+  .card{background:linear-gradient(180deg,#fff8e6,#ffeec4);color:#173b38;border-radius:28px;padding:30px 34px;
+    text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.6,.4,1);max-width:86%}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .card h2{font-size:32px;font-weight:900}
+  .stars{font-size:42px;letter-spacing:6px;margin:8px 0;color:#e5d9b8}
+  .stars .on{color:#ffb703;text-shadow:0 3px 0 #c98f12}
+  .card p{font-weight:700;color:#4a6b66;margin-bottom:18px}
+  .card .btn{padding:14px 34px;font-size:18px}
+  .confetti{position:absolute;width:10px;height:14px;z-index:21;pointer-events:none;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">ARROW <span>ATLAS</span><small>TAP · SLIDE · ESCAPE</small></div>
+    <button class="iconbtn" id="soundBtn" aria-label="Sound">🔊</button>
+  </header>
+  <div id="hud">
+    <div class="pill"><b id="levelNum">1</b><i>LEVEL</i></div>
+    <div class="pill"><b id="leftNum">0</b><i>ARROWS LEFT</i></div>
+    <div class="pill"><b id="mistakeNum">0</b><i>BUMPS</i></div>
+  </div>
+  <div id="tip">Tap an arrow with a clear path out!</div>
+  <div id="boardwrap"><div id="board"></div></div>
+  <div id="controls">
+    <button class="btn ghost" id="undoBtn">↩ Undo</button>
+    <button class="btn ghost" id="restartBtn">⟳ Restart</button>
+    <button class="btn" id="hintBtn">💡 Hint</button>
+  </div>
+  <div id="overlay"><div class="card">
+    <h2 id="winTitle">Level Clear!</h2>
+    <div class="stars" id="winStars"></div>
+    <p id="winText"></p>
+    <button class="btn" id="nextBtn">Next Level ▶</button>
+  </div></div>
+</div>
+<script>
+"use strict";
+// Arrow Atlas — original arrow-escape puzzle. No external assets or links.
+const DIRS={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+const DIRKEYS=Object.keys(DIRS);
+const COLORS=["#ef476f","#f78c2b","#ffd166","#06d6a0","#118ab2","#7b61c9","#e56399","#2ec4b6"];
+const LEVELS=[
+  {cols:5,rows:6,count:8,walls:0,seed:11},{cols:5,rows:7,count:12,walls:0,seed:23},
+  {cols:6,rows:7,count:16,walls:2,seed:37},{cols:6,rows:8,count:20,walls:3,seed:41},
+  {cols:6,rows:8,count:24,walls:4,seed:53},{cols:7,rows:8,count:28,walls:5,seed:67},
+  {cols:7,rows:9,count:33,walls:6,seed:71},{cols:7,rows:9,count:38,walls:7,seed:83},
+  {cols:8,rows:9,count:44,walls:8,seed:97},{cols:8,rows:10,count:50,walls:9,seed:103}
+];
+let levelIdx=0,tiles=[],walls=new Set(),history=[],mistakes=0,animating=false,soundOn=true,audioCtx=null;
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function key(x,y){return x+","+y}
+// Guaranteed-solvable generation: arrows placed in reverse removal order;
+// each new arrow's exit ray avoids everything placed before it.
+function generate(cfg){
+  const rand=rng(cfg.seed*7919+13),occupied=new Set(),placed=[],wallSet=new Set();
+  let guard=0;
+  while(wallSet.size<cfg.walls&&guard++<500){
+    const x=Math.floor(rand()*cfg.cols),y=Math.floor(rand()*cfg.rows);
+    if(!wallSet.has(key(x,y))){wallSet.add(key(x,y));occupied.add(key(x,y));}
+  }
+  guard=0;
+  while(placed.length<cfg.count&&guard++<8000){
+    const x=Math.floor(rand()*cfg.cols),y=Math.floor(rand()*cfg.rows);
+    if(occupied.has(key(x,y)))continue;
+    const dir=DIRKEYS[Math.floor(rand()*4)],[dx,dy]=DIRS[dir];
+    let cx=x+dx,cy=y+dy,clear=true;
+    while(cx>=0&&cy>=0&&cx<cfg.cols&&cy<cfg.rows){
+      if(occupied.has(key(cx,cy))){clear=false;break}
+      cx+=dx;cy+=dy;
+    }
+    if(!clear)continue;
+    placed.push({x,y,dir,color:COLORS[Math.floor(rand()*COLORS.length)],id:placed.length});
+    occupied.add(key(x,y));
+  }
+  return{tiles:placed,walls:wallSet};
+}
+const board=document.getElementById("board");
+let cell=56;const gap=6;
+function layout(){
+  const cfg=LEVELS[levelIdx],wrap=document.getElementById("boardwrap");
+  cell=Math.floor(Math.min((Math.min(wrap.clientWidth,448)-gap*(cfg.cols+1))/cfg.cols,
+                           (wrap.clientHeight-gap*(cfg.rows+1))/cfg.rows));
+  board.style.width=(cell*cfg.cols+gap*(cfg.cols+1))+"px";
+  board.style.height=(cell*cfg.rows+gap*(cfg.rows+1))+"px";
+}
+function pos(el,x,y){el.style.width=cell+"px";el.style.height=cell+"px";
+  el.style.left=(gap+x*(cell+gap))+"px";el.style.top=(gap+y*(cell+gap))+"px";}
+const ARROW_SVG='<svg viewBox="0 0 100 100"><path d="M50 8 L86 52 L64 52 L64 92 L36 92 L36 52 L14 52 Z" fill="#fff" stroke="rgba(0,0,0,.18)" stroke-width="4" stroke-linejoin="round"/></svg>';
+const ROT={U:0,R:90,D:180,L:270};
+function render(){
+  const cfg=LEVELS[levelIdx];layout();board.innerHTML="";
+  for(let y=0;y<cfg.rows;y++)for(let x=0;x<cfg.cols;x++){
+    const c=document.createElement("div");c.className="cell";pos(c,x,y);board.appendChild(c);}
+  walls.forEach(k=>{const[x,y]=k.split(",").map(Number);
+    const w=document.createElement("div");w.className="wall";w.textContent="✕";
+    w.style.fontSize=Math.round(cell*.42)+"px";pos(w,x,y);board.appendChild(w);});
+  tiles.forEach(t=>{
+    const el=document.createElement("button");
+    el.className="tile";el.dataset.id=t.id;el.style.background=t.color;
+    el.innerHTML=ARROW_SVG;el.firstChild.style.transform="rotate("+ROT[t.dir]+"deg)";
+    el.setAttribute("aria-label","arrow "+t.dir);pos(el,t.x,t.y);
+    el.addEventListener("click",()=>tapTile(t,el));t.el=el;board.appendChild(el);});
+  updateHud();
+}
+function updateHud(){
+  document.getElementById("levelNum").textContent=levelIdx+1;
+  document.getElementById("leftNum").textContent=tiles.length;
+  document.getElementById("mistakeNum").textContent=mistakes;
+}
+function blockers(t){
+  const cfg=LEVELS[levelIdx],[dx,dy]=DIRS[t.dir];let cx=t.x+dx,cy=t.y+dy;
+  while(cx>=0&&cy>=0&&cx<cfg.cols&&cy<cfg.rows){
+    if(walls.has(key(cx,cy)))return true;
+    if(tiles.some(o=>o!==t&&o.x===cx&&o.y===cy))return true;
+    cx+=dx;cy+=dy;}
+  return false;
+}
+function beep(freq,dur,type,vol){
+  if(!soundOn)return;
+  try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.15));
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+(dur||.15));
+  }catch(e){}
+}
+function tapTile(t,el){
+  if(animating)return;clearHints();
+  if(blockers(t)){mistakes++;updateHud();
+    el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");
+    beep(140,.18,"square",.06);
+    document.getElementById("tip").textContent="Blocked! Find an arrow with a clear path.";return;}
+  animating=true;history.push(t);
+  const cfg=LEVELS[levelIdx],[dx,dy]=DIRS[t.dir];
+  const steps=dx>0?cfg.cols-t.x:dx<0?t.x+1:dy>0?cfg.rows-t.y:t.y+1;
+  el.classList.add("fly");
+  el.style.left=(gap+(t.x+dx*(steps+1))*(cell+gap))+"px";
+  el.style.top=(gap+(t.y+dy*(steps+1))*(cell+gap))+"px";
+  el.style.opacity="0";beep(520+Math.random()*160,.16,"sine",.12);
+  setTimeout(()=>{tiles=tiles.filter(o=>o!==t);el.remove();animating=false;updateHud();
+    if(tiles.length===0)win();
+    else document.getElementById("tip").textContent=tiles.length<=3?"Almost there — "+tiles.length+" to go!":"Nice! Keep clearing the board.";
+  },430);
+}
+function clearHints(){document.querySelectorAll(".tile.hint").forEach(e=>e.classList.remove("hint"))}
+function hint(){clearHints();
+  const free=tiles.filter(t=>!blockers(t));if(!free.length)return;
+  free[Math.floor(Math.random()*free.length)].el.classList.add("hint");
+  beep(880,.12,"sine",.08);
+  document.getElementById("tip").textContent="This one can escape!";
+  setTimeout(clearHints,2200);}
+function undo(){if(animating||!history.length)return;
+  tiles.push(history.pop());render();beep(330,.12,"sine",.08);}
+function startLevel(i){
+  levelIdx=((i%LEVELS.length)+LEVELS.length)%LEVELS.length;
+  const g=generate(LEVELS[levelIdx]);
+  tiles=g.tiles;walls=g.walls;history=[];mistakes=0;animating=false;
+  document.getElementById("overlay").classList.remove("show");
+  document.getElementById("tip").textContent=levelIdx===0?"Tap an arrow with a clear path out!":"Level "+(levelIdx+1)+" — clear every arrow!";
+  render();if(levelIdx===0)setTimeout(hint,600);
+  if(window.ytgame&&ytgame.gameReady)try{ytgame.gameReady()}catch(e){}
+}
+function win(){
+  const stars=mistakes===0?3:mistakes<=3?2:1;
+  document.getElementById("winTitle").textContent=levelIdx===LEVELS.length-1?"You Beat the Atlas!":"Level Clear!";
+  document.getElementById("winStars").innerHTML=[1,2,3].map(i=>'<span class="'+(i<=stars?"on":"")+'">★</span>').join("");
+  document.getElementById("winText").textContent=mistakes===0?"Flawless — not a single bump!":"Cleared with "+mistakes+" bump"+(mistakes===1?"":"s")+".";
+  document.getElementById("nextBtn").textContent=levelIdx===LEVELS.length-1?"Play Again ↺":"Next Level ▶";
+  document.getElementById("overlay").classList.add("show");
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle",.14),i*110));
+  confetti();
+}
+function confetti(){
+  const app=document.getElementById("app");
+  for(let i=0;i<42;i++){const c=document.createElement("div");c.className="confetti";
+    c.style.background=COLORS[i%COLORS.length];
+    c.style.left=(10+Math.random()*80)+"%";c.style.top="-20px";app.appendChild(c);
+    c.animate([{transform:"translateY(0) rotate(0deg)",opacity:1},
+      {transform:"translateY("+(app.clientHeight*.75)+"px) rotate("+(360+Math.random()*360)+"deg)",opacity:0}],
+      {duration:1400+Math.random()*900,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>c.remove();}
+}
+document.getElementById("hintBtn").addEventListener("click",hint);
+document.getElementById("undoBtn").addEventListener("click",undo);
+document.getElementById("restartBtn").addEventListener("click",()=>startLevel(levelIdx));
+document.getElementById("nextBtn").addEventListener("click",()=>startLevel(levelIdx+1));
+document.getElementById("soundBtn").addEventListener("click",e=>{
+  soundOn=!soundOn;e.currentTarget.textContent=soundOn?"🔊":"🔇";});
+window.addEventListener("resize",render);
+if(window.ytgame&&ytgame.firstFrameReady)try{ytgame.firstFrameReady()}catch(e){}
+startLevel(0);
+</script>
+</body>
+</html>
